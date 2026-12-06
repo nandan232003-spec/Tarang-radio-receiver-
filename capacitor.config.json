@@ -1,0 +1,8 @@
+{
+  "appId": "com.tarang.radioreceiver",
+  "appName": "Tarang Receiver",
+  "webDir": "dist",
+  "android": {
+    "allowMixedContent": true
+  }
+}

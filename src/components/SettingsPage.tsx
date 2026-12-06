@@ -1,7 +1,12 @@
-import { ArrowLeft, Download, RotateCcw, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { ArrowLeft, Download, ExternalLink, RotateCcw, Smartphone, Trash2 } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import type { ModulationMode } from '../types/radio';
+
+const GITHUB_REPO = 'nandan232003-spec/Tarang-radio-receiver-';
+const DIRECT_APK_URL = `https://github.com/${GITHUB_REPO}/releases/latest/download/tarang-radio-receiver.apk`;
+const RELEASES_URL = `https://github.com/${GITHUB_REPO}/releases`;
+const ACTIONS_APK_URL = `https://github.com/${GITHUB_REPO}/actions/workflows/main_tarang.yml`;
 
 export interface ReceiverSettings {
   autoReconnect: boolean;
@@ -46,6 +51,24 @@ export function SettingsPage({
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [cacheCleared, setCacheCleared] = useState(false);
   const [showIOSGuide, setShowIOSGuide] = useState(false);
+  const [apkUrl, setApkUrl] = useState<string>(DIRECT_APK_URL);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { assets?: { name: string; browser_download_url: string }[] } | null) => {
+        if (!active) return;
+        const asset = data?.assets?.find((a) => a.name.toLowerCase().endsWith('.apk'));
+        if (asset?.browser_download_url) {
+          setApkUrl(asset.browser_download_url);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleClearCache = () => {
     onClearBandCache();
@@ -350,6 +373,59 @@ export function SettingsPage({
               <span>Reset Defaults</span>
             </button>
           </div>
+        </div>
+      </section>
+
+      {/* Section 4: Android APK Download */}
+      <section className="bg-[#0B0E17] border border-slate-800 rounded p-5 space-y-4">
+        <div className="border-b border-slate-800 pb-3">
+          <h2 className="text-sm font-semibold text-slate-100 flex items-center gap-2">
+            <Smartphone className="w-4 h-4 text-cyan-400" aria-hidden="true" />
+            <span>04. Android APK Download (GitHub Build)</span>
+          </h2>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Download the standalone Android APK built automatically from your GitHub repository.
+          </p>
+        </div>
+
+        <div className="bg-[#07090E] border border-slate-800 rounded p-3.5 space-y-2">
+          <div className="text-xs text-slate-400">Direct APK Download Link:</div>
+          <div className="font-mono text-xs text-cyan-300 break-all select-all">
+            {apkUrl}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5">
+          <a
+            href={apkUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            download="tarang-radio-receiver.apk"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded bg-cyan-500 text-slate-950 text-xs font-semibold hover:bg-cyan-400 transition-colors whitespace-nowrap"
+          >
+            <Download className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Download Android APK</span>
+          </a>
+
+          <a
+            href={RELEASES_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-[#07090E] border border-slate-800 text-xs font-medium text-slate-300 hover:border-cyan-500/50 hover:text-cyan-300 transition-colors whitespace-nowrap"
+          >
+            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>GitHub Releases</span>
+          </a>
+
+          <a
+            href={ACTIONS_APK_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded bg-[#07090E] border border-slate-800 text-xs font-medium text-slate-300 hover:border-cyan-500/50 hover:text-cyan-300 transition-colors whitespace-nowrap"
+          >
+            <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>APK Build Workflow</span>
+          </a>
         </div>
       </section>
 

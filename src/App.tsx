@@ -32,6 +32,7 @@ import {
   saveOfflineClip,
   type OfflineClip,
 } from './utils/offlineStore';
+import { fetchStationsDirectory } from './utils/stationDirectory';
 
 const PRESETS_STORAGE_KEY = 'tarang_receiver_presets_v1';
 const SETTINGS_STORAGE_KEY = 'tarang_receiver_settings_v1';
@@ -160,12 +161,7 @@ export default function App() {
       }
 
       try {
-        const resp = await fetch(`/api/stations?band=${encodeURIComponent(targetBand)}&limit=56`);
-        if (!resp.ok) {
-          throw new Error('Could not reach signal directory');
-        }
-        const json = (await resp.json()) as { stations?: RadioStation[] };
-        const list = Array.isArray(json.stations) ? json.stations : [];
+        const list = await fetchStationsDirectory(targetBand, { limit: 56 });
         if (list.length > 0) {
           saveBandCache(targetBand, list);
           setStations(list);
@@ -431,12 +427,7 @@ export default function App() {
 
   const handleLoadCountryStations = async (countryCode: string) => {
     try {
-      const resp = await fetch(
-        `/api/stations?band=${encodeURIComponent(bandId)}&countrycode=${encodeURIComponent(countryCode)}&limit=40`
-      );
-      if (!resp.ok) return;
-      const json = (await resp.json()) as { stations?: RadioStation[] };
-      const incoming = Array.isArray(json.stations) ? json.stations : [];
+      const incoming = await fetchStationsDirectory(bandId, { countrycode: countryCode, limit: 40 });
       if (incoming.length > 0) {
         setStations((prev) => {
           const existingIds = new Set(prev.map((s) => s.id));
@@ -459,12 +450,7 @@ export default function App() {
     setIsSearching(true);
     setSearchError(null);
     try {
-      const resp = await fetch(
-        `/api/stations?band=${encodeURIComponent(bandId)}&q=${encodeURIComponent(query)}&limit=32`
-      );
-      if (!resp.ok) throw new Error('Search failed');
-      const json = (await resp.json()) as { stations?: RadioStation[] };
-      const list = Array.isArray(json.stations) ? json.stations : [];
+      const list = await fetchStationsDirectory(bandId, { q: query, limit: 32 });
       setSearchResults(list);
       if (list.length === 0) {
         setSearchError(`No live signals matched "${query}". Try another country, state, or genre.`);

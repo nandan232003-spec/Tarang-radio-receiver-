@@ -479,6 +479,16 @@ export class RadioAudioEngine {
       });
     };
 
+    const isNativeApp =
+      typeof window !== 'undefined' &&
+      (window.location.protocol === 'capacitor:' ||
+        Boolean((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()));
+
+    if (isNativeApp || !station.proxyUrl || station.proxyUrl === station.streamUrl) {
+      switchToDirectFallback();
+      return;
+    }
+
     this.fallbackTimer = window.setTimeout(() => {
       if (this.isPoweredOn && this.activeStation?.id === targetId && this.activeSourceMode !== 'proxy') {
         switchToDirectFallback();
